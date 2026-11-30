@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1769e0">
+  <title>СиГейм — викторины</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="СиГейм — на главную"><span class="brand-mark">С</span><span>си<span class="brand-blue">гейм</span></span></a>
+    <span class="top-note">Викторины для хорошей компании</span>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <div class="intro-copy">
+        <p class="eyebrow">ИГРА НАЧИНАЕТСЯ ЗДЕСЬ</p>
+        <h1>Умные вопросы.<br><span>Яркие победы.</span></h1>
+        <p class="intro-text">Загрузите свою викторину или сыграйте в демо-игру прямо сейчас.</p>
+        <div class="actions">
+          <label class="button button-primary" for="quiz-file"><span class="upload-icon">↑</span> Загрузить .siq</label>
+          <input id="quiz-file" type="file" accept=".siq,.xml,application/xml,text/xml" hidden>
+          <button class="button button-secondary" id="demo-button" type="button">Быстрая игра <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="file-hint" id="file-hint">Файл откроется прямо в браузере — ничего устанавливать не нужно.</p>
+      </div>
+      <div class="hero-card" aria-hidden="true">
+        <div class="hero-card-top"><span class="live-dot"></span> ВИКТОРИНА</div>
+        <div class="hero-question">Сколько цветов<br>у радуги?</div>
+        <div class="hero-options"><span>5</span><span class="option-active">7</span><span>9</span></div>
+        <div class="hero-card-bottom"><span>ВОПРОС 03</span><span>+ 300 очков</span></div>
+      </div>
+    </section>
+
+    <section class="game-section" id="game-section" aria-live="polite">
+      <div class="section-heading">
+        <div><p class="eyebrow" id="game-eyebrow">ПОПРОБУЙТЕ СЕБЯ</p><h2 id="game-title">Быстрая викторина</h2></div>
+        <div class="score-pill">Ваш счёт <strong id="score">0</strong></div>
+      </div>
+      <p class="game-subtitle" id="game-subtitle">Выберите категорию и откройте вопрос.</p>
+      <div class="board-wrap"><div class="board" id="board"></div></div>
+      <div class="legend"><span><i class="legend-dot"></i> Доступные вопросы</span><span><i class="legend-dot legend-used"></i> Уже открыты</span></div>
+    </section>
+
+    <section class="how-it-works">
+      <div class="info-icon">?</div><div><h3>Как это работает</h3><p>Выберите вопрос на игровом поле, обсудите ответ и нажмите «Показать ответ». За правильный ответ начислите себе очки.</p></div>
+    </section>
+  </main>
+
+  <footer><span class="brand footer-brand"><span class="brand-mark">С</span><span>си<span class="brand-blue">гейм</span></span></span><span>Простая игра для больших идей.</span></footer>
+
+  <div class="modal-backdrop" id="question-modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-category">
+      <button class="modal-close" id="modal-close" type="button" aria-label="Закрыть">×</button>
+      <p class="eyebrow" id="modal-category"></p>
+      <div class="question-points" id="modal-points"></div>
+      <h2 class="modal-question" id="modal-question"></h2>
+      <div class="answer-box" id="answer-box" hidden><span>ПРАВИЛЬНЫЙ ОТВЕТ</span><p id="modal-answer"></p></div>
+      <div class="modal-actions"><button class="button button-primary" id="show-answer" type="button">Показать ответ</button><button class="button button-secondary" id="award-points" type="button" hidden>Засчитать очки</button><button class="text-button" id="skip-question" type="button">Закрыть вопрос</button></div>
+    </section>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
