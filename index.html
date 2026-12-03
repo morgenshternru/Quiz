@@ -2,65 +2,35 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1769e0">
-  <title>Уртиси — викторины</title>
+  <title>Уртиси — редактор викторин</title>
   <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="Уртиси — на главную"><span class="brand-mark">У</span><span>уртиси</span></a>
-    <span class="top-note">Викторины для хорошей компании</span>
-  </header>
-
+  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">У</span> Уртиси</a><nav><button class="nav-button active" data-view="library">Викторины</button><button class="nav-button" data-view="editor">Редактор</button></nav><button class="button button-small" id="save-file">Скачать файл</button></header>
   <main class="page">
-    <section class="intro">
-      <div class="intro-copy">
-        <p class="eyebrow">ИГРА НАЧИНАЕТСЯ ЗДЕСЬ</p>
-        <h1>Умные вопросы.<br><span>Яркие победы.</span></h1>
-        <p class="intro-text">Загрузите свою викторину или сыграйте в демо-игру прямо сейчас.</p>
-        <div class="actions">
-          <label class="button button-primary" for="quiz-file"><span class="upload-icon">↑</span> Загрузить .siq</label>
-          <input id="quiz-file" type="file" accept=".siq,.xml,application/xml,text/xml" hidden>
-          <button class="button button-secondary" id="demo-button" type="button">Быстрая игра <span aria-hidden="true">→</span></button>
-        </div>
-        <p class="file-hint" id="file-hint">Файл откроется прямо в браузере — ничего устанавливать не нужно.</p>
-      </div>
-      <div class="hero-card" aria-hidden="true">
-        <div class="hero-card-top"><span class="live-dot"></span> ВИКТОРИНА</div>
-        <div class="hero-question">Сколько цветов<br>у радуги?</div>
-        <div class="hero-options"><span>5</span><span class="option-active">7</span><span>9</span></div>
-        <div class="hero-card-bottom"><span>ВОПРОС 03</span><span>+ 300 очков</span></div>
-      </div>
+    <section class="view" id="library-view">
+      <div class="page-heading"><div><h1>Викторины</h1><p>Выберите готовую игру или создайте свою.</p></div><div class="heading-actions"><label class="button button-outline" for="open-file">Открыть файл</label><input id="open-file" type="file" accept=".urti,.json,.siq,.xml" hidden><button class="button" id="new-quiz">Новая викторина</button></div></div>
+      <div class="quiz-list" id="quiz-list"></div>
+      <div class="library-footer"><span id="save-status">Изменения сохраняются в этом браузере.</span><label class="button button-outline" for="lecture-file">Загрузить лекцию Word</label><input id="lecture-file" type="file" accept=".docx" hidden></div>
+      <div class="suggestions" id="suggestions" hidden><div class="suggestion-head"><div><h2>Вопросы по лекции</h2><p id="suggestion-note"></p></div><button class="plain-button" id="close-suggestions">Закрыть</button></div><div id="suggestion-list"></div><button class="button" id="add-suggestions">Добавить отмеченные вопросы</button></div>
     </section>
 
-    <section class="game-section" id="game-section" aria-live="polite">
-      <div class="section-heading">
-        <div><p class="eyebrow" id="game-eyebrow">ПОПРОБУЙТЕ СЕБЯ</p><h2 id="game-title">Быстрая викторина</h2></div>
-        <div class="score-pill">Ваш счёт <strong id="score">0</strong></div>
-      </div>
-      <p class="game-subtitle" id="game-subtitle">Выберите категорию и откройте вопрос.</p>
-      <div class="board-wrap"><div class="board" id="board"></div></div>
-      <div class="legend"><span><i class="legend-dot"></i> Доступные вопросы</span><span><i class="legend-dot legend-used"></i> Уже открыты</span></div>
+    <section class="view" id="editor-view" hidden>
+      <div class="page-heading"><div><h1>Редактор</h1><p>Три раунда, десять тем в каждом и до десяти вопросов в теме.</p></div><div class="heading-actions"><button class="button button-outline" id="back-library">К викторинам</button><button class="button" id="save-file-editor">Скачать .urti</button></div></div>
+      <div class="editor-meta"><label>Название викторины<input id="quiz-title" maxlength="80" placeholder="Например, История города"></label><span id="autosave-label">Сохранено в браузере</span></div>
+      <div class="editor-layout"><aside class="round-list" id="round-list"></aside><div class="editor-main"><div class="category-list" id="category-list"></div><div class="category-title"><label>Название темы<input id="category-name" maxlength="60"></label><p>Вопросы <span id="question-count"></span></p></div><div class="question-editor" id="question-editor"></div></div></div>
+      <div class="editor-bottom"><label class="button button-outline" for="editor-lecture-file">Вопросы из Word</label><input id="editor-lecture-file" type="file" accept=".docx" hidden><span>Изображения и аудио включаются в файл викторины.</span></div>
     </section>
 
-    <section class="how-it-works">
-      <div class="info-icon">?</div><div><h3>Как это работает</h3><p>Выберите вопрос на игровом поле, обсудите ответ и нажмите «Показать ответ». За правильный ответ начислите себе очки.</p></div>
+    <section class="view" id="game-view" hidden>
+      <div class="page-heading"><div><button class="back-link" id="exit-game">← К списку викторин</button><h1 id="game-title"></h1><p id="game-round-title"></p></div><div class="score-label">Счёт <strong id="score">0</strong></div></div>
+      <div class="round-tabs" id="game-round-tabs"></div><div class="game-board" id="game-board"></div>
     </section>
   </main>
-
-  <footer><span class="brand footer-brand"><span class="brand-mark">У</span><span>уртиси</span></span><span>Простая игра для больших идей.</span></footer>
-
-  <div class="modal-backdrop" id="question-modal" hidden>
-    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-category">
-      <button class="modal-close" id="modal-close" type="button" aria-label="Закрыть">×</button>
-      <p class="eyebrow" id="modal-category"></p>
-      <div class="question-points" id="modal-points"></div>
-      <h2 class="modal-question" id="modal-question"></h2>
-      <div class="answer-box" id="answer-box" hidden><span>ПРАВИЛЬНЫЙ ОТВЕТ</span><p id="modal-answer"></p></div>
-      <div class="modal-actions"><button class="button button-primary" id="show-answer" type="button">Показать ответ</button><button class="button button-secondary" id="award-points" type="button" hidden>Засчитать очки</button><button class="text-button" id="skip-question" type="button">Закрыть вопрос</button></div>
-    </section>
-  </div>
+  <div class="modal-backdrop" id="question-modal" hidden><section class="modal"><button class="modal-close" id="modal-close" aria-label="Закрыть">×</button><p class="modal-kicker" id="modal-category"></p><p class="modal-price" id="modal-price"></p><div id="modal-media"></div><h2 id="modal-question"></h2><div class="answer-box" id="answer-box" hidden><span>ОТВЕТ</span><p id="modal-answer"></p></div><div class="modal-actions"><button class="button" id="show-answer">Показать ответ</button><button class="button" id="award-points" hidden>Засчитать очки</button><button class="plain-button" id="finish-question">Закрыть вопрос</button></div></section></div>
   <script src="script.js"></script>
 </body>
 </html>

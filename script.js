@@ -1,209 +1,46 @@
-const demoQuiz = {
-  title: 'Быстрая викторина',
-  rounds: [{
-    name: 'Разминка',
-    categories: [
-      { name: 'Природа', questions: [
-        { price: 100, text: 'Сколько цветов у радуги?', answer: 'Семь.' },
-        { price: 200, text: 'Какое животное самое большое на Земле?', answer: 'Синий кит.' },
-        { price: 300, text: 'Как называется самая высокая гора в мире?', answer: 'Эверест.' },
-        { price: 400, text: 'Какое дерево сбрасывает иголки на зиму?', answer: 'Лиственница.' }
-      ] },
-      { name: 'Наука', questions: [
-        { price: 100, text: 'Какая планета ближе всех к Солнцу?', answer: 'Меркурий.' },
-        { price: 200, text: 'Сколько ног у паука?', answer: 'Восемь.' },
-        { price: 300, text: 'Как называется замёрзшая вода?', answer: 'Лёд.' },
-        { price: 400, text: 'Какой газ нужен человеку для дыхания?', answer: 'Кислород.' }
-      ] },
-      { name: 'Кино', questions: [
-        { price: 100, text: 'Как зовут волшебника из книг о Гарри Поттере с длинной белой бородой?', answer: 'Альбус Дамблдор.' },
-        { price: 200, text: 'В каком мультфильме живёт лев Симба?', answer: '«Король Лев».' },
-        { price: 300, text: 'Как называется ковбой из мультфильма «История игрушек»?', answer: 'Вуди.' },
-        { price: 400, text: 'Кто живёт в ананасе на дне океана?', answer: 'Губка Боб.' }
-      ] },
-      { name: 'География', questions: [
-        { price: 100, text: 'Как называется столица Франции?', answer: 'Париж.' },
-        { price: 200, text: 'На каком материке находится Египет?', answer: 'В Африке.' },
-        { price: 300, text: 'Какой океан самый большой?', answer: 'Тихий океан.' },
-        { price: 400, text: 'Как называется столица Японии?', answer: 'Токио.' }
-      ] }
-    ]
-  }]
-};
-
-const board = document.getElementById('board');
-const modal = document.getElementById('question-modal');
-const usedQuestions = new Set();
-let currentQuestion = null;
-let score = 0;
-
-function renderQuiz(quiz) {
-  board.replaceChildren();
-  usedQuestions.clear();
-  score = 0;
-  document.getElementById('score').textContent = score;
-  document.getElementById('game-title').textContent = quiz.title || 'Викторина';
-  document.getElementById('game-subtitle').textContent = 'Выберите категорию и откройте вопрос.';
-  document.getElementById('game-eyebrow').textContent = quiz.isDemo ? 'ПОПРОБУЙТЕ СЕБЯ' : 'ВАША ВИКТОРИНА';
-
-  const allCategories = [];
-  quiz.rounds.forEach((round) => round.categories.forEach((category) => {
-    allCategories.push({ ...category, roundName: round.name });
-  }));
-  const visibleCategories = allCategories.slice(0, 6);
-  if (!visibleCategories.length) {
-    document.getElementById('game-subtitle').textContent = 'В этом файле не нашлось вопросов.';
-    return;
-  }
-  const maxQuestions = Math.max(...visibleCategories.map((category) => category.questions.length));
-  board.style.gridTemplateColumns = `repeat(${visibleCategories.length}, minmax(100px, 1fr))`;
-
-  visibleCategories.forEach((category, column) => {
-    const heading = document.createElement('div');
-    heading.className = 'category-heading';
-    heading.textContent = category.name;
-    heading.title = category.roundName || '';
-    board.appendChild(heading);
-  });
-
-  for (let row = 0; row < maxQuestions; row += 1) {
-    visibleCategories.forEach((category, column) => {
-      const question = category.questions[row];
-      const cell = document.createElement('button');
-      cell.type = 'button';
-      cell.className = 'question-cell';
-      if (question) {
-        const id = `${column}-${row}`;
-        cell.textContent = question.price ? `${question.price} оч.` : `${(row + 1) * 100} оч.`;
-        cell.setAttribute('aria-label', `${category.name}, вопрос ${cell.textContent}`);
-        cell.addEventListener('click', () => openQuestion(question, category, id, cell));
-      } else {
-        cell.disabled = true;
-        cell.textContent = '—';
-      }
-      board.appendChild(cell);
-    });
-  }
+const FORMAT = 'urti-quiz';
+const SAVE_KEY = 'urti-editor-v1';
+const makeQuiz = (title = 'Новая викторина') => ({ format: FORMAT, version: 1, title, rounds: Array.from({ length: 3 }, (_, r) => ({ name: `Раунд ${r + 1}`, categories: Array.from({ length: 10 }, (_, c) => ({ name: `Тема ${c + 1}`, questions: Array.from({ length: 10 }, (_, q) => ({ price: (q + 1) * 100, text: '', answer: '', image: '', audio: '' })) })) })) });
+const svgImage = (title, color, icon) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"><rect width="800" height="420" fill="${color}"/><circle cx="620" cy="130" r="85" fill="#ffffff" opacity=".55"/><path d="M0 330Q180 210 360 330T800 280V420H0Z" fill="#ffffff" opacity=".6"/><text x="52" y="235" font-size="110">${icon}</text><text x="52" y="365" font-family="Arial" font-size="35" fill="#263447">${title}</text></svg>`)}`;
+function sample(title, categories) {
+  const quiz = makeQuiz(title);
+  categories.forEach((cat, i) => { quiz.rounds[0].categories[i].name = cat.name; quiz.rounds[0].categories[i].questions = cat.questions.map((q, n) => ({ price: (n + 1) * 100, text: q[0], answer: q[1], image: n === 0 ? svgImage(cat.name, cat.color, cat.icon) : '', audio: '' })).concat(Array.from({ length: 10 - cat.questions.length }, (_, n) => ({ price: (cat.questions.length + n + 1) * 100, text: '', answer: '', image: '', audio: '' }))); });
+  return quiz;
 }
-
-function openQuestion(question, category, id, cell) {
-  if (usedQuestions.has(id)) return;
-  currentQuestion = { question, id, cell };
-  document.getElementById('modal-category').textContent = category.roundName ? `${category.roundName} · ${category.name}` : category.name;
-  document.getElementById('modal-points').textContent = question.price ? `${question.price} очков` : '';
-  document.getElementById('modal-question').textContent = question.text || 'Текст вопроса не найден.';
-  document.getElementById('modal-answer').textContent = question.answer || 'Ответ в файле не указан.';
-  document.getElementById('answer-box').hidden = true;
-  document.getElementById('show-answer').hidden = false;
-  document.getElementById('award-points').hidden = true;
-  modal.hidden = false;
-  document.getElementById('modal-close').focus();
-}
-
-function closeQuestion() {
-  modal.hidden = true;
-  currentQuestion = null;
-}
-
-document.getElementById('demo-button').addEventListener('click', () => {
-  renderQuiz({ ...demoQuiz, isDemo: true });
-  document.getElementById('game-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-
-document.getElementById('show-answer').addEventListener('click', () => {
-  document.getElementById('answer-box').hidden = false;
-  document.getElementById('show-answer').hidden = true;
-  document.getElementById('award-points').hidden = false;
-});
-
-document.getElementById('award-points').addEventListener('click', () => {
-  if (!currentQuestion) return;
-  score += Number(currentQuestion.question.price) || 100;
-  document.getElementById('score').textContent = score;
-  finishQuestion();
-});
-
-document.getElementById('skip-question').addEventListener('click', finishQuestion);
-document.getElementById('modal-close').addEventListener('click', finishQuestion);
-modal.addEventListener('click', (event) => { if (event.target === modal) finishQuestion(); });
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.hidden) finishQuestion(); });
-
-function finishQuestion() {
-  if (currentQuestion) {
-    usedQuestions.add(currentQuestion.id);
-    currentQuestion.cell.disabled = true;
-  }
-  closeQuestion();
-}
-
-function localName(element) {
-  return (element.localName || element.nodeName).toLowerCase().replace(/^.*:/, '');
-}
-function childrenNamed(element, name) {
-  return Array.from(element.children).filter((child) => localName(child) === name);
-}
-function firstChildNamed(element, name) {
-  return childrenNamed(element, name)[0] || null;
-}
-function nodeText(element) {
-  return element ? element.textContent.replace(/\s+/g, ' ').trim() : '';
-}
-function textInside(element, name) {
-  const found = Array.from(element.getElementsByTagName('*')).find((node) => localName(node) === name);
-  return nodeText(found);
-}
-function questionText(questionNode) {
-  const scenario = Array.from(questionNode.getElementsByTagName('*')).find((node) => localName(node) === 'scenario');
-  if (!scenario) return textInside(questionNode, 'text') || nodeText(questionNode);
-  const parts = Array.from(scenario.getElementsByTagName('*'))
-    .filter((node) => localName(node) === 'text')
-    .map(nodeText).filter(Boolean);
-  return parts.join('\n') || nodeText(scenario);
-}
-function parseQuiz(xmlText) {
-  const xml = new DOMParser().parseFromString(xmlText, 'application/xml');
-  if (xml.querySelector('parsererror')) throw new Error('Файл не удалось прочитать как XML.');
-  const root = xml.documentElement;
-  const roundNodes = Array.from(root.getElementsByTagName('*')).filter((node) => localName(node) === 'round');
-  const rounds = roundNodes.map((roundNode, roundIndex) => {
-    const themeNodes = childrenNamed(roundNode, 'theme');
-    const categories = themeNodes.map((themeNode, themeIndex) => {
-      const questions = childrenNamed(themeNode, 'question').map((questionNode, questionIndex) => {
-        const priceNode = firstChildNamed(questionNode, 'price');
-        const price = questionNode.getAttribute('price') || nodeText(priceNode) || String((questionIndex + 1) * 100);
-        const answerNode = Array.from(questionNode.getElementsByTagName('*')).find((node) => ['answer', 'right'].includes(localName(node)));
-        const answerText = answerNode ? (nodeText(answerNode) || textInside(answerNode, 'text')) : '';
-        return { price: Number(String(price).replace(/[^\d]/g, '')) || (questionIndex + 1) * 100, text: questionText(questionNode), answer: answerText };
-      }).filter((question) => question.text);
-      const themeName = textInside(themeNode, 'name') || themeNode.getAttribute('name') || `Категория ${themeIndex + 1}`;
-      return { name: themeName, questions };
-    }).filter((category) => category.questions.length);
-    const roundName = textInside(roundNode, 'name') || roundNode.getAttribute('name') || `Раунд ${roundIndex + 1}`;
-    return { name: roundName, categories };
-  }).filter((round) => round.categories.length);
-  if (!rounds.length) throw new Error('Не нашёл категории и вопросы. Проверьте, что это SIQ-файл в формате XML.');
-  const title = textInside(root, 'title') || textInside(root, 'name') || 'Загруженная викторина';
-  return { title, rounds };
-}
-
-document.getElementById('quiz-file').addEventListener('change', (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-  const hint = document.getElementById('file-hint');
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const quiz = parseQuiz(String(reader.result));
-      renderQuiz(quiz);
-      hint.textContent = `Загружено: ${file.name}`;
-      document.getElementById('game-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch (error) {
-      hint.textContent = error.message || 'Не удалось прочитать файл.';
-    }
-  };
-  reader.onerror = () => { hint.textContent = 'Не удалось открыть выбранный файл.'; };
-  reader.readAsText(file);
-  event.target.value = '';
-});
-
-renderQuiz({ ...demoQuiz, isDemo: true });
+const samples = [
+  sample('Космос', [{ name:'Планеты',color:'#dce9f7',icon:'🪐',questions:[['Какая планета известна своими кольцами?','Сатурн.'],['Какая планета ближе всего к Солнцу?','Меркурий.'],['На какой планете находится Большое красное пятно?','На Юпитере.']] },{name:'Звёзды',color:'#e4e8f7',icon:'⭐',questions:[['Как называется наша галактика?','Млечный Путь.'],['Какой прибор используют для наблюдения далёких объектов?','Телескоп.']]},{name:'Луна',color:'#e8e8e8',icon:'🌙',questions:[['Как называется спутник Земли?','Луна.'],['Как называется полное затмение Солнца?','Когда Луна полностью закрывает Солнце.']] }]),
+  sample('Животные', [{name:'Морские животные',color:'#d7edf0',icon:'🐋',questions:[['Какое животное — самое крупное на Земле?','Синий кит.'],['Сколько щупалец у осьминога?','Восемь.']]},{name:'Птицы',color:'#e9eadb',icon:'🦉',questions:[['Какая птица не умеет летать и живёт в Антарктиде?','Пингвин.'],['Как называется дом птицы?','Гнездо.']]},{name:'Лес',color:'#dce9dc',icon:'🦊',questions:[['Какое животное меняет цвет зимой на белый?','Заяц-беляк.'],['Как называется детёныш лисы?','Лисёнок.']] }]),
+  sample('География', [{name:'Города',color:'#e7e1d8',icon:'🏛️',questions:[['В каком городе находится Эйфелева башня?','Париж.'],['Как называется столица Японии?','Токио.']]},{name:'Реки и моря',color:'#d9e8ef',icon:'🌊',questions:[['Какая река протекает через Египет?','Нил.'],['Какой океан самый большой?','Тихий океан.']]},{name:'Страны',color:'#e9e3d8',icon:'🌍',questions:[['На каком материке расположена Бразилия?','В Южной Америке.'],['Как называется столица Италии?','Рим.']] }])
+];
+let quizzes = [...samples];
+let currentQuiz = structuredClone(samples[0]);
+let selectedRound = 0, selectedCategory = 0, activeView = 'library', gameRound = 0, score = 0, currentGameQuestion = null;
+const $ = (id) => document.getElementById(id);
+function persist(message = 'Сохранено в этом браузере') { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ quizzes, currentQuiz })); $('save-status').textContent = message; $('autosave-label').textContent = message; } catch { $('save-status').textContent = 'Не удалось сохранить: возможно, слишком много медиафайлов.'; } }
+function restore() { try { const saved = JSON.parse(localStorage.getItem(SAVE_KEY)); if (saved && Array.isArray(saved.quizzes) && saved.currentQuiz) { quizzes = saved.quizzes; currentQuiz = saved.currentQuiz; } } catch {} }
+function showView(name) { activeView = name; document.querySelectorAll('.view').forEach((el) => { el.hidden = el.id !== `${name}-view`; }); document.querySelectorAll('.nav-button').forEach((el) => el.classList.toggle('active', el.dataset.view === name)); if (name === 'library') renderLibrary(); if (name === 'editor') renderEditor(); }
+function renderLibrary() { const list = $('quiz-list'); list.replaceChildren(); quizzes.forEach((quiz, index) => { const card = document.createElement('article'); card.className = 'quiz-card'; const cover = document.createElement('img'); cover.className = 'quiz-cover'; cover.src = firstImage(quiz) || svgImage(quiz.title, '#e8eef5', '▤'); cover.alt = ''; const body = document.createElement('div'); body.className = 'quiz-card-body'; const title = document.createElement('h2'); title.textContent = quiz.title; const detail = document.createElement('p'); detail.textContent = `${quiz.rounds.length} раунда · ${quiz.rounds.reduce((sum, r) => sum + r.categories.filter(c => c.questions.some(q => q.text)).length, 0)} тем с вопросами`; const actions = document.createElement('div'); actions.className = 'quiz-card-actions'; const play = button('Играть', () => startGame(quiz)); const edit = button('Изменить', () => { currentQuiz = structuredClone(quiz); showView('editor'); }); actions.append(play, edit); body.append(title, detail, actions); card.append(cover, body); list.append(card); }); }
+function firstImage(quiz) { for (const r of quiz.rounds) for (const c of r.categories) for (const q of c.questions) if (q.image) return q.image; return ''; }
+function button(text, fn) { const el = document.createElement('button'); el.className = 'button'; el.textContent = text; el.type = 'button'; el.addEventListener('click', fn); return el; }
+function renderEditor() { $('quiz-title').value = currentQuiz.title || ''; renderRoundList(); renderCategories(); renderQuestions(); }
+function renderRoundList() { const list = $('round-list'); list.replaceChildren(); currentQuiz.rounds.forEach((round, i) => { const b = document.createElement('button'); b.className = `round-choice ${i === selectedRound ? 'active' : ''}`; b.textContent = round.name; b.onclick = () => { selectedRound = i; selectedCategory = 0; renderRoundList(); renderCategories(); renderQuestions(); }; list.append(b); }); }
+function renderCategories() { const list = $('category-list'); list.replaceChildren(); currentQuiz.rounds[selectedRound].categories.forEach((category, i) => { const b = document.createElement('button'); b.className = `category-choice ${i === selectedCategory ? 'active' : ''}`; b.textContent = category.name || `Тема ${i + 1}`; b.onclick = () => { saveCategoryName(); selectedCategory = i; renderCategories(); renderQuestions(); }; list.append(b); }); $('category-name').value = currentQuiz.rounds[selectedRound].categories[selectedCategory].name; }
+function saveCategoryName() { const category = currentQuiz.rounds[selectedRound].categories[selectedCategory]; if ($('category-name').value.trim()) category.name = $('category-name').value.trim(); }
+function renderQuestions() { const category = currentQuiz.rounds[selectedRound].categories[selectedCategory]; const container = $('question-editor'); container.replaceChildren(); $('question-count').textContent = 'из 10'; category.questions.forEach((q, i) => { const row = document.createElement('div'); row.className = 'question-row'; const number = document.createElement('span'); number.className = 'question-number'; number.textContent = String(i + 1).padStart(2, '0'); const qLabel = document.createElement('label'); qLabel.textContent = `Вопрос · ${q.price || (i + 1) * 100} очков`; const qText = document.createElement('textarea'); qText.placeholder = 'Текст вопроса'; qText.value = q.text || ''; qText.addEventListener('input', () => { q.text = qText.value; persist(); }); qLabel.append(qText); const aLabel = document.createElement('label'); aLabel.textContent = 'Ответ'; const answer = document.createElement('textarea'); answer.placeholder = 'Правильный ответ'; answer.value = q.answer || ''; answer.addEventListener('input', () => { q.answer = answer.value; persist(); }); aLabel.append(answer); const media = document.createElement('div'); media.className = 'media-controls'; const imageInput = document.createElement('input'); imageInput.type = 'file'; imageInput.accept = 'image/*'; imageInput.title = 'Добавить изображение'; imageInput.setAttribute('aria-label', 'Изображение к вопросу'); imageInput.addEventListener('change', () => readMedia(imageInput.files[0], q, 'image')); const audioInput = document.createElement('input'); audioInput.type = 'file'; audioInput.accept = 'audio/*'; audioInput.title = 'Добавить аудио'; audioInput.setAttribute('aria-label', 'Аудио к вопросу'); audioInput.addEventListener('change', () => readMedia(audioInput.files[0], q, 'audio')); media.append(imageInput, audioInput); if (q.image) { const image = document.createElement('img'); image.src = q.image; image.alt = 'Изображение вопроса'; media.append(image, removeMedia(q,'image')); } if (q.audio) { const audio = document.createElement('audio'); audio.controls = true; audio.src = q.audio; media.append(audio, removeMedia(q,'audio')); } row.append(number, qLabel, aLabel, media); container.append(row); }); }
+function removeMedia(q, type) { const b = document.createElement('button'); b.textContent = type === 'image' ? 'Удалить изображение' : 'Удалить аудио'; b.onclick = () => { q[type] = ''; persist(); renderQuestions(); }; return b; }
+function readMedia(file, question, type) { if (!file) return; if (file.size > 2_000_000) { alert('Файл больше 2 МБ. Выберите файл поменьше.'); return; } const reader = new FileReader(); reader.onload = () => { question[type] = reader.result; persist(); renderQuestions(); }; reader.readAsDataURL(file); }
+function updateCurrent() { saveCategoryName(); currentQuiz.title = $('quiz-title').value.trim() || 'Новая викторина'; const i = quizzes.findIndex(q => q.title === currentQuiz.title); if (i >= 0) quizzes[i] = structuredClone(currentQuiz); else { const old = quizzes.findIndex(q => JSON.stringify(q) === JSON.stringify(currentQuiz)); if (old >= 0) quizzes[old] = structuredClone(currentQuiz); else quizzes.push(structuredClone(currentQuiz)); } }
+function newQuiz() { currentQuiz = makeQuiz(); selectedRound = 0; selectedCategory = 0; updateCurrent(); persist(); showView('editor'); }
+function downloadQuiz() { updateCurrent(); persist(); const blob = new Blob([JSON.stringify(currentQuiz, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${(currentQuiz.title || 'викторина').replace(/[\\/:*?"<>|]/g, '_')}.urti`; a.click(); URL.revokeObjectURL(a.href); }
+function normalizeQuiz(quiz) { if (!quiz || !Array.isArray(quiz.rounds)) throw new Error('В файле нет раундов.'); const result = makeQuiz(quiz.title || 'Загруженная викторина'); result.rounds = Array.from({ length: 3 }, (_, r) => { const sourceRound = quiz.rounds[r] || {}; return { name: sourceRound.name || `Раунд ${r + 1}`, categories: Array.from({ length: 10 }, (_, c) => { const source = sourceRound.categories?.[c] || {}; return { name: source.name || `Тема ${c + 1}`, questions: Array.from({ length: 10 }, (_, q) => ({ price: Number(source.questions?.[q]?.price) || (q + 1) * 100, text: source.questions?.[q]?.text || '', answer: source.questions?.[q]?.answer || '', image: source.questions?.[q]?.image || '', audio: source.questions?.[q]?.audio || '' })) }; }) }; }); return { format: FORMAT, version: 1, title: quiz.title || 'Викторина', rounds: result.rounds }; }
+function openFile(file) { if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const text = String(reader.result); let parsed; if (file.name.toLowerCase().endsWith('.siq') || text.trimStart().startsWith('<')) parsed = parseSiq(text); else parsed = JSON.parse(text); currentQuiz = normalizeQuiz(parsed); if (!quizzes.some(q => q.title === currentQuiz.title)) quizzes.push(structuredClone(currentQuiz)); persist('Файл открыт и сохранён'); showView('editor'); } catch (error) { alert(error.message || 'Не удалось открыть файл.'); } }; reader.readAsText(file); }
+function parseSiq(text) { const xml = new DOMParser().parseFromString(text, 'application/xml'); if (xml.querySelector('parsererror')) throw new Error('Не удалось прочитать XML из файла.'); const local = n => (n.localName || n.nodeName).toLowerCase().replace(/^.*:/,''); const all = (n, tag) => Array.from(n.getElementsByTagName('*')).filter(x => local(x) === tag); const first = (n, tag) => all(n, tag)[0]; const txt = n => n ? n.textContent.replace(/\\s+/g,' ').trim() : ''; const rounds = all(xml.documentElement,'round').map((rn, ri) => ({ name:txt(first(rn,'name')) || `Раунд ${ri+1}`, categories:Array.from(rn.children).filter(x=>local(x)==='theme').map((tn, ti)=>({name:txt(first(tn,'name')) || `Тема ${ti+1}`,questions:Array.from(tn.children).filter(x=>local(x)==='question').map((qn, qi)=>({price:Number(txt(first(qn,'price')))||((qi+1)*100),text:txt(first(qn,'text')),answer:txt(first(qn,'answer'))}))})) })); if (!rounds.length) throw new Error('Викторина не найдена в файле.'); return { title: txt(first(xml.documentElement,'title')) || 'Викторина из SIQ', rounds }; }
+function startGame(quiz) { currentQuiz = structuredClone(quiz); gameRound = 0; score = 0; $('score').textContent = score; $('game-title').textContent = quiz.title; showView('game'); renderGame(); }
+function renderGame() { const quiz = currentQuiz; $('game-round-title').textContent = quiz.rounds[gameRound]?.name || ''; const tabs = $('game-round-tabs'); tabs.replaceChildren(); quiz.rounds.forEach((round,i)=>{const b=document.createElement('button');b.className=`round-tab ${i===gameRound?'active':''}`;b.textContent=round.name;b.onclick=()=>{gameRound=i;renderGame();};tabs.append(b);}); const board=$('game-board');board.replaceChildren(); const cats=quiz.rounds[gameRound]?.categories||[]; board.style.gridTemplateColumns=`repeat(${cats.length},minmax(100px,1fr))`; cats.forEach(c=>{const h=document.createElement('div');h.className='game-category';h.textContent=c.name;board.append(h);}); for(let r=0;r<10;r++) cats.forEach((category,c)=>{const q=category.questions[r];const b=document.createElement('button');b.className='game-cell';b.textContent=q?.text?`${q.price||((r+1)*100)} оч.`:'—';b.disabled=!q?.text;b.onclick=()=>showQuestion(q,category,r,c,b);board.append(b);}); }
+function showQuestion(q,category,row,col,buttonEl) { currentGameQuestion={q,buttonEl}; $('modal-category').textContent=category.name; $('modal-price').textContent=`${q.price||((row+1)*100)} очков`; $('modal-question').textContent=q.text; $('modal-answer').textContent=q.answer||'Ответ не указан'; $('answer-box').hidden=true; $('show-answer').hidden=false; $('award-points').hidden=true; const media=$('modal-media');media.replaceChildren();media.className='modal-media';if(q.image){const img=document.createElement('img');img.src=q.image;img.alt='Иллюстрация к вопросу';media.append(img);}if(q.audio){const audio=document.createElement('audio');audio.controls=true;audio.src=q.audio;media.append(audio);} $('question-modal').hidden=false; }
+function closeQuestion() { if (currentGameQuestion) currentGameQuestion.buttonEl.disabled=true; currentGameQuestion=null; $('question-modal').hidden=true; }
+function splitSentences(text) { return text.replace(/\\s+/g,' ').split(/(?<=[.!?])\\s+/).map(s=>s.trim()).filter(s=>s.length>35&&s.length<350); }
+async function readLecture(file) { if(!file)return; if(!window.mammoth){alert('Не удалось загрузить модуль чтения Word. Проверьте подключение к интернету и обновите страницу.');return;} try { const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()}); const sentences=splitSentences(result.value); if(!sentences.length){alert('В документе не найдено достаточно длинных предложений.');return;} const questions=sentences.slice(0,25).map((s,i)=>({text:`Что говорится в лекции? ${s}`,answer:s,checked:true,id:i})); showSuggestions(questions,file.name); } catch { alert('Не удалось прочитать документ Word (.docx).'); } }
+let pendingSuggestions=[];function showSuggestions(items,name){pendingSuggestions=items;$('suggestion-note').textContent=`${name}: найдено ${items.length} фрагментов. Отметьте те, которые хотите добавить.`;const list=$('suggestion-list');list.replaceChildren();items.forEach((item,i)=>{const label=document.createElement('label');label.className='suggestion-item';const check=document.createElement('input');check.type='checkbox';check.checked=true;check.dataset.index=i;const text=document.createElement('div');text.textContent=`Вопрос ${i+1}: ${item.text}`;const ans=document.createElement('span');ans.textContent=`Предлагаемый ответ: ${item.answer}`;text.append(ans);label.append(check,text);list.append(label);});$('suggestions').hidden=false;$('suggestions').scrollIntoView({behavior:'smooth'});}
+function addSuggestions(){const chosen=Array.from($('suggestion-list').querySelectorAll('input:checked')).map(x=>pendingSuggestions[Number(x.dataset.index)]);if(!chosen.length)return;let added=0;for(let r=selectedRound;r<3&&added<chosen.length;r++)for(let c=(r===selectedRound?selectedCategory:0);c<10&&added<chosen.length;c++)for(let q=0;q<10&&added<chosen.length;q++){const target=currentQuiz.rounds[r].categories[c].questions[q];if(!target.text){target.text=chosen[added].text;target.answer=chosen[added].answer;added++;}}updateCurrent();persist();renderEditor();$('suggestions').hidden=true;alert(`Добавлено вопросов: ${added}.`);}
+restore();renderLibrary();renderEditor();document.querySelectorAll('.nav-button').forEach(b=>b.onclick=()=>showView(b.dataset.view));$('new-quiz').onclick=newQuiz;$('back-library').onclick=()=>{updateCurrent();persist();showView('library');};$('quiz-title').oninput=()=>{currentQuiz.title=$('quiz-title').value;persist();};$('category-name').oninput=()=>{currentQuiz.rounds[selectedRound].categories[selectedCategory].name=$('category-name').value;renderCategories();persist();};$('save-file').onclick=downloadQuiz;$('save-file-editor').onclick=downloadQuiz;$('open-file').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};$('lecture-file').onchange=e=>{readLecture(e.target.files[0]);e.target.value='';};$('editor-lecture-file').onchange=e=>{readLecture(e.target.files[0]);e.target.value='';};$('add-suggestions').onclick=addSuggestions;$('close-suggestions').onclick=()=>$('suggestions').hidden=true;$('exit-game').onclick=()=>showView('library');$('show-answer').onclick=()=>{$('answer-box').hidden=false;$('show-answer').hidden=true;$('award-points').hidden=false;};$('award-points').onclick=()=>{score+=Number(currentGameQuestion?.q.price)||100;$('score').textContent=score;closeQuestion();};$('modal-close').onclick=closeQuestion;$('finish-question').onclick=closeQuestion;$('question-modal').onclick=e=>{if(e.target===$('question-modal'))closeQuestion();};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('question-modal').hidden)closeQuestion();});$('autosave-label').textContent='Автосохранение каждые 10 минут';setInterval(()=>{updateCurrent();persist('Автосохранено '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));},600000);
